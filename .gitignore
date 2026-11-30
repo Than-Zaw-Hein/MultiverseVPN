@@ -48,13 +48,13 @@ captures/
 .idea/jarRepositories.xml
 .idea/compiler.xml
 .idea/modules.xml
-
 # Keystore files
 *.jks
 *.keystore
 
 # Google Services (Firebase)
 google-services.json
+/private-testing/
 
 # OS generated files
 .DS_Store
@@ -64,3 +64,13 @@ google-services.json
 .Trashes
 ehthumbs.db
 Thumbs.db
+/support-bot/node_modules
+/telegram-bot/node_modules/
+
+# Environment files & Telegram Bot Secrets
+.env
+telegram-bot/.env
+support-bot/.env
+
+# IDE & Artifacts
+.artifacts/

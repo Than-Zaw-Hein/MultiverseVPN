@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">MultiverseVPN</string>
+
+    <!-- Google AdMob App ID & Ad Unit IDs (Replace test IDs with your real AdMob Console IDs for production release) -->
+    <string name="admob_app_id">ca-app-pub-5023647269799812~4276153201</string>
+    <string name="admob_banner_id">ca-app-pub-5023647269799812/2124632589</string>
+    <string name="admob_interstitial_id">ca-app-pub-5023647269799812/3210483545</string>
+    <string name="admob_rewarded_id">ca-app-pub-5023647269799812/3318294757</string>
+
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#286655</item>
+        <item name="android:windowBackground">#F7F8F3</item>
+        <item name="android:statusBarColor">#F7F8F3</item>
+        <item name="android:navigationBarColor">#F7F8F3</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

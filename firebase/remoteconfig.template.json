@@ -1,0 +1,28 @@
+{
+  "parameters": {
+    "vpn_server_names": {
+      "defaultValue": {
+        "value": "{\"sg-free\":\"Singapore\",\"sg-vip\":\"Singapore\",\"sg-vip-2\":\"Singapore 2\",\"jp-vip\":\"Japan\",\"us-vip\":\"United States\",\"th-vip\":\"Thailand\"}"
+      },
+      "valueType": "JSON"
+    },
+    "vpn_free_access_key": {
+      "defaultValue": {
+        "value": ""
+      },
+      "valueType": "STRING"
+    },
+    "vpn_vip_keys": {
+      "defaultValue": {
+        "value": "{\"jp-vip\":\"ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTpmVFNpUzZqZThVVzViZW91YUU1cmwz@66.245.219.89:17897/?outline=1\",\"sg-vip\":\"ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTp4eDZYRHFGbDZmYlVFWWpIeVljTFda@ne.vsl.qzz.io:443/?outline=1\",\"us-vip\":\"ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTprcmkyeGpYdTQwaVlmUGhqZU1UTlYw@ygn.vsl.qzz.io:443/?outline=1\",\"sg-vip-2\":\"ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTptaDJVaHJGaTR2WUtvYzB0bEJxUTAy@sg.vsl.qzz.io:443/?outline=1\"}"
+      },
+      "valueType": "JSON"
+    },
+    "vpn_vip_enabled": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "valueType": "BOOLEAN"
+    }
+  }
+}

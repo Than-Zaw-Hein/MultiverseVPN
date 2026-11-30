@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MultiverseVPN - Firestore & Server Management</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Header -->
+        <header class="navbar">
+            <div class="logo-group">
+                <div class="logo-icon">
+                    <img src="logo.svg" alt="MultiverseVPN Logo" style="width: 40px; height: 40px; border-radius: 10px;">
+                </div>
+                <div>
+                    <h1>MultiverseVPN</h1>
+                    <p class="subtitle">Cloud Firestore Dashboard & Web Portal</p>
+                </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <div class="status-pill" id="dbStatusPill">
+                    <span class="status-dot warning"></span>
+                    <span id="dbStatusText">Checking Firebase Connection...</span>
+                </div>
+                <button class="btn btn-sm secondary" onclick="handleAdminLogout()">
+                    <i class="fa-solid fa-right-from-bracket"></i> Logout
+                </button>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="nav-tabs">
+            <button class="tab-btn active" data-tab="servers-tab">
+                <i class="fa-solid fa-server"></i> Servers Catalog
+            </button>
+            <button class="tab-btn" data-tab="analytics-tab">
+                <i class="fa-solid fa-chart-line"></i> Analytics & Usage
+            </button>
+            <button class="tab-btn" data-tab="config-tab">
+                <i class="fa-solid fa-sliders"></i> Global App Config
+            </button>
+            <button class="tab-btn" data-tab="access-tab">
+                <i class="fa-solid fa-user-shield"></i> User VIP Access
+            </button>
+            <button class="tab-btn" data-tab="seeder-tab">
+                <i class="fa-solid fa-bolt"></i> Database Auto-Seeder
+            </button>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="content-area">
+            <!-- Alert Banner -->
+            <div id="noticeBanner" class="banner hidden">
+                <div class="banner-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <div class="banner-content">
+                    <strong id="bannerTitle">Firestore Setup Required</strong>
+                    <p id="bannerMsg">Firestore API needs to be enabled in your Firebase Console. Follow the guide in the Auto-Seeder tab.</p>
+                </div>
+                <button class="btn-sm secondary" onclick="switchTab('seeder-tab')">Open Setup Guide</button>
+            </div>
+
+            <!-- TAB 1: SERVERS CATALOG -->
+            <section id="servers-tab" class="tab-content active">
+                <div class="section-header">
+                    <div>
+                        <h2><i class="fa-solid fa-server"></i> VPN Servers List</h2>
+                        <p>Managed in Firestore collection: <code>servers</code></p>
+                    </div>
+                    <button class="btn primary" onclick="openAddServerModal()">
+                        <i class="fa-solid fa-plus"></i> Add New Server
+                    </button>
+                </div>
+
+                <!-- Filter Controls -->
+                <div class="filter-bar">
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="serverSearchInput" placeholder="Search by name, ID or key..." onkeyup="filterServers()">
+                    </div>
+                    <div class="filter-group">
+                        <label for="serverTypeFilter">Filter:</label>
+                        <select id="serverTypeFilter" onchange="filterServers()">
+                            <option value="all">All Servers</option>
+                            <option value="free">Free Only</option>
+                            <option value="vip">VIP Only</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Pre-rendered Servers Grid (Instantly visible, no hanging spinner!) -->
+                <div class="servers-grid" id="serversGrid">
+                    <!-- sg-free -->
+                    <div class="server-card" id="card-sg-free">
+                        <div class="server-card-header">
+                            <div class="server-info">
+                                <h3>Singapore Free</h3>
+                                <span class="server-doc-id">ID: sg-free</span>
+                            </div>
+                            <div class="badge-group">
+                                <span class="badge free">FREE</span>
+                                <span class="badge ping"><i class="fa-solid fa-bolt"></i> 35ms</span>
+                            </div>
+                        </div>
+                        <div class="key-box">ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTp4eDZYRHFGbDZmYlVFWWpIeVljTFda@ne.vsl.qzz.io:443/?outline=1</div>
+                        <div class="server-card-footer">
+                            <div class="action-btns">
+                                <button class="btn btn-sm secondary" onclick="copyText('ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTp4eDZYRHFGbDZmYlVFWWpIeVljTFda@ne.vsl.qzz.io:443/?outline=1')">
+                                    <i class="fa-solid fa-copy"></i> Copy Key
+                                </button>
+                                <button class="btn btn-sm secondary" onclick="openEditServerModal('sg-free')">
+                                    <i class="fa-solid fa-pen"></i> Edit
+                                </button>
+                                <button class="btn btn-sm danger-btn" onclick="deleteServer('sg-free')">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                            <label class="switch" title="Toggle Enabled">
+                                <input type="checkbox" checked onchange="toggleServerEnabled('sg-free', this.checked)">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- sg-vip -->
+                    <div class="server-card" id="card-sg-vip">
+                        <div class="server-card-header">
+                            <div class="server-info">
+                                <h3>Singapore VIP</h3>
+                                <span class="server-doc-id">ID: sg-vip</span>
+                            </div>
+                            <div class="badge-group">
+                                <span class="badge vip">VIP</span>
+                                <span class="badge ping"><i class="fa-solid fa-bolt"></i> 22ms</span>
+                            </div>
+                        </div>
+                        <div class="key-box">ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTp4eDZYRHFGbDZmYlVFWWpIeVljTFda@ne.vsl.qzz.io:443/?outline=1</div>
+                        <div class="server-card-footer">
+                            <div class="action-btns">
+                                <button class="btn btn-sm secondary" onclick="copyText('ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTp4eDZYRHFGbDZmYlVFWWpIeVljTFda@ne.vsl.qzz.io:443/?outline=1')">
+                                    <i class="fa-solid fa-copy"></i> Copy Key
+                                </button>
+                                <button class="btn btn-sm secondary" onclick="openEditServerModal('sg-vip')">
+                                    <i class="fa-solid fa-pen"></i> Edit
+                                </button>
+                                <button class="btn btn-sm danger-btn" onclick="deleteServer('sg-vip')">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                            <label class="switch" title="Toggle Enabled">
+                                <input type="checkbox" checked onchange="toggleServerEnabled('sg-vip', this.checked)">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- sg-vip-2 -->
+                    <div class="server-card" id="card-sg-vip-2">
+                        <div class="server-card-header">
+                            <div class="server-info">
+                                <h3>Singapore VIP 2</h3>
+                                <span class="server-doc-id">ID: sg-vip-2</span>
+                            </div>
+                            <div class="badge-group">
+                                <span class="badge vip">VIP</span>
+                                <span class="badge ping"><i class="fa-solid fa-bolt"></i> 25ms</span>
+                            </div>
+                        </div>
+                        <div class="key-box">ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTptaDJVaHJGaTR2WUtvYzB0bEJxUTAy@sg.vsl.qzz.io:443/?outline=1</div>
+                        <div class="server-card-footer">
+                            <div class="action-btns">
+                                <button class="btn btn-sm secondary" onclick="copyText('ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTptaDJVaHJGaTR2WUtvYzB0bEJxUTAy@sg.vsl.qzz.io:443/?outline=1')">
+                                    <i class="fa-solid fa-copy"></i> Copy Key
+                                </button>
+                                <button class="btn btn-sm secondary" onclick="openEditServerModal('sg-vip-2')">
+                                    <i class="fa-solid fa-pen"></i> Edit
+                                </button>
+                                <button class="btn btn-sm danger-btn" onclick="deleteServer('sg-vip-2')">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                            <label class="switch" title="Toggle Enabled">
+                                <input type="checkbox" checked onchange="toggleServerEnabled('sg-vip-2', this.checked)">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- jp-vip -->
+                    <div class="server-card" id="card-jp-vip">
+                        <div class="server-card-header">
+                            <div class="server-info">
+                                <h3>Japan VIP</h3>
+                                <span class="server-doc-id">ID: jp-vip</span>
+                            </div>
+                            <div class="badge-group">
+                                <span class="badge vip">VIP</span>
+                                <span class="badge ping"><i class="fa-solid fa-bolt"></i> 68ms</span>
+                            </div>
+                        </div>
+                        <div class="key-box">ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTpmVFNpUzZqZThVVzViZW91YUU1cmwz@66.245.219.89:17897/?outline=1</div>
+                        <div class="server-card-footer">
+                            <div class="action-btns">
+                                <button class="btn btn-sm secondary" onclick="copyText('ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTpmVFNpUzZqZThVVzViZW91YUU1cmwz@66.245.219.89:17897/?outline=1')">
+                                    <i class="fa-solid fa-copy"></i> Copy Key
+                                </button>
+                                <button class="btn btn-sm secondary" onclick="openEditServerModal('jp-vip')">
+                                    <i class="fa-solid fa-pen"></i> Edit
+                                </button>
+                                <button class="btn btn-sm danger-btn" onclick="deleteServer('jp-vip')">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                            <label class="switch" title="Toggle Enabled">
+                                <input type="checkbox" checked onchange="toggleServerEnabled('jp-vip', this.checked)">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- us-vip -->
+                    <div class="server-card" id="card-us-vip">
+                        <div class="server-card-header">
+                            <div class="server-info">
+                                <h3>United States VIP</h3>
+                                <span class="server-doc-id">ID: us-vip</span>
+                            </div>
+                            <div class="badge-group">
+                                <span class="badge vip">VIP</span>
+                                <span class="badge ping"><i class="fa-solid fa-bolt"></i> 140ms</span>
+                            </div>
+                        </div>
+                        <div class="key-box">ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTprcmkyeGpYdTQwaVlmUGhqZU1UTlYw@ygn.vsl.qzz.io:443/?outline=1</div>
+                        <div class="server-card-footer">
+                            <div class="action-btns">
+                                <button class="btn btn-sm secondary" onclick="copyText('ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTprcmkyeGpYdTQwaVlmUGhqZU1UTlYw@ygn.vsl.qzz.io:443/?outline=1')">
+                                    <i class="fa-solid fa-copy"></i> Copy Key
+                                </button>
+                                <button class="btn btn-sm secondary" onclick="openEditServerModal('us-vip')">
+                                    <i class="fa-solid fa-pen"></i> Edit
+                                </button>
+                                <button class="btn btn-sm danger-btn" onclick="deleteServer('us-vip')">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                            <label class="switch" title="Toggle Enabled">
+                                <input type="checkbox" checked onchange="toggleServerEnabled('us-vip', this.checked)">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 1.5: ANALYTICS & USER USAGE -->
+            <section id="analytics-tab" class="tab-content">
+                <div class="section-header">
+                    <div>
+                        <h2><i class="fa-solid fa-chart-line"></i> User Analytics & Usage Stats</h2>
+                        <p>Tracked in Firestore collection: <code>userStats</code></p>
+                    </div>
+                </div>
+
+                <!-- KPI Cards Grid -->
+                <div class="analytics-grid">
+                    <div class="card stat-card">
+                        <div class="stat-icon users-icon"><i class="fa-solid fa-users"></i></div>
+                        <div>
+                            <span class="stat-label">Total App Users</span>
+                            <h3 class="stat-value" id="statTotalUsers">0</h3>
+                        </div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-icon active-icon"><i class="fa-solid fa-user-check"></i></div>
+                        <div>
+                            <span class="stat-label">Active Today</span>
+                            <h3 class="stat-value" id="statActive24h">0</h3>
+                        </div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-icon sessions-icon"><i class="fa-solid fa-bolt"></i></div>
+                        <div>
+                            <span class="stat-label">Total VPN Sessions</span>
+                            <h3 class="stat-value" id="statTotalSessions">0</h3>
+                        </div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-icon duration-icon"><i class="fa-solid fa-stopwatch"></i></div>
+                        <div>
+                            <span class="stat-label">Total Connected Time</span>
+                            <h3 class="stat-value" id="statTotalDuration">0m</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Usage Table -->
+                <div class="section-title margin-top-lg">
+                    <h3><i class="fa-solid fa-mobile-screen"></i> User Activity & Usage Metrics</h3>
+                </div>
+
+                <div class="table-container card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>User App ID / UID</th>
+                                <th>Device & OS</th>
+                                <th>Status</th>
+                                <th>VPN Sessions</th>
+                                <th>Connected Time</th>
+                                <th>Last Active</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userStatsTableBody">
+                            <tr>
+                                <td><code class="code-font">sample-user-001</code></td>
+                                <td>Samsung Galaxy S23 (Android 14)</td>
+                                <td><span class="badge vip">VIP USER</span></td>
+                                <td>24 sessions</td>
+                                <td>11h 20m</td>
+                                <td><span class="badge ping">Online Now</span></td>
+                            </tr>
+                            <tr>
+                                <td><code class="code-font">sample-user-002</code></td>
+                                <td>Google Pixel 8 (Android 14)</td>
+                                <td><span class="badge free">FREE USER</span></td>
+                                <td>12 sessions</td>
+                                <td>5h 40m</td>
+                                <td>15 mins ago</td>
+                            </tr>
+                            <tr>
+                                <td><code class="code-font">sample-user-003</code></td>
+                                <td>Xiaomi Redmi Note 12 (Android 13)</td>
+                                <td><span class="badge free">FREE USER</span></td>
+                                <td>6 sessions</td>
+                                <td>1h 45m</td>
+                                <td>Yesterday</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 2: GLOBAL APP CONFIG -->
+            <section id="config-tab" class="tab-content">
+                <div class="section-header">
+                    <div>
+                        <h2><i class="fa-solid fa-sliders"></i> Global App Configuration</h2>
+                        <p>Managed in Firestore document: <code>appConfig/global</code></p>
+                    </div>
+                    <button class="btn primary" onclick="saveGlobalConfig()">
+                        <i class="fa-solid fa-floppy-disk"></i> Save Configuration
+                    </button>
+                </div>
+
+                <div class="card form-card">
+                    <div class="form-group">
+                        <label for="configFreeKey">
+                            <i class="fa-solid fa-key"></i> Shared Free Access Key (<code>free_access_key</code>)
+                        </label>
+                        <div class="input-with-button">
+                            <input type="text" id="configFreeKey" class="code-font" placeholder="ss://Y2hhY2hhMjAtaWV0Zi-..." value="ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTp4eDZYRHFGbDZmYlVFWWpIeVljTFda@ne.vsl.qzz.io:443/?outline=1">
+                            <button class="btn secondary" onclick="copyToClipboard('configFreeKey')">
+                                <i class="fa-solid fa-copy"></i> Copy
+                            </button>
+                        </div>
+                        <span class="help-text">This key is automatically assigned to free users for the <code>sg-free</code> server profile.</span>
+                    </div>
+
+                    <div class="form-group inline-toggle">
+                        <div class="toggle-label">
+                            <strong><i class="fa-solid fa-crown"></i> VIP Subscriptions Enabled (<code>vip_enabled</code>)</strong>
+                            <p class="help-text">Controls global availability of VIP server verification in the Android client.</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="configVipEnabled" checked>
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: USER VIP ACCESS -->
+            <section id="access-tab" class="tab-content">
+                <div class="section-header">
+                    <div>
+                        <h2><i class="fa-solid fa-user-shield"></i> User VIP Access Subscriptions</h2>
+                        <p>Managed in Firestore collection: <code>vpnAccess</code> (Document ID = User App ID)</p>
+                    </div>
+                    <button class="btn primary" onclick="openGrantVipModal()">
+                        <i class="fa-solid fa-user-plus"></i> Grant VIP Access
+                    </button>
+                </div>
+
+                <div class="card form-card compact-margin">
+                    <h3><i class="fa-solid fa-magnifying-glass"></i> Check & Manage User VIP Status</h3>
+                    <div class="input-with-button">
+                        <input type="text" id="checkAppIdInput" placeholder="Enter User App ID (e.g. 5d8a9f...)" class="code-font">
+                        <button class="btn primary" onclick="lookupUserVipStatus()">Check Access</button>
+                    </div>
+                    <div id="checkResultBox" class="result-box hidden"></div>
+                </div>
+
+                <div class="section-title">
+                    <h3>Active Subscriptions List</h3>
+                </div>
+
+                <div class="table-container card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>User App ID / UID</th>
+                                <th>VIP Status</th>
+                                <th>Expiry Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vipUsersTableBody">
+                            <tr>
+                                <td colspan="4" class="table-empty">
+                                    <i class="fa-solid fa-folder-open"></i>
+                                    <p>No user subscriptions loaded yet. Click "Grant VIP Access" to add one.</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Telegram VIP Redeem Codes Section -->
+                <div class="section-title margin-top-lg">
+                    <h3><i class="fa-solid fa-gift"></i> VIP Redeem Codes (Telegram & Web)</h3>
+                </div>
+
+                <div class="card form-card compact-margin">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="codeDaysInput">Duration (Days)</label>
+                            <input type="number" id="codeDaysInput" value="30" min="1">
+                        </div>
+                        <div class="form-group flex-center">
+                            <button class="btn accent-btn" onclick="generateVipCodeWeb()"><i class="fa-solid fa-key"></i> Generate Redeem Code</button>
+                        </div>
+                    </div>
+                    <div id="codeResultBox" class="result-box hidden"></div>
+                </div>
+
+                <div class="table-container card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Redeem Code</th>
+                                <th>Duration</th>
+                                <th>Status</th>
+                                <th>Redeemed By</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vipCodesTableBody">
+                            <tr>
+                                <td colspan="5" class="table-empty">
+                                    <i class="fa-solid fa-ticket"></i>
+                                    <p>No redeem codes generated yet. Click "Generate Redeem Code" above.</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 4: DATABASE AUTO-SEEDER & SETUP GUIDE -->
+            <section id="seeder-tab" class="tab-content">
+                <div class="section-header">
+                    <div>
+                        <h2><i class="fa-solid fa-bolt"></i> Database Setup & One-Click Seeder</h2>
+                        <p>Populate Firestore with all required servers, appConfig, and vpnAccess collections</p>
+                    </div>
+                    <button class="btn accent-btn" onclick="seedDatabase()">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> 1-Click Seed Firestore Data
+                    </button>
+                </div>
+
+                <!-- Setup Steps Cards -->
+                <div class="steps-grid">
+                    <div class="card step-card">
+                        <div class="step-num">1</div>
+                        <div class="step-content">
+                            <h3>Create Cloud Firestore in Console</h3>
+                            <ol class="step-list">
+                                <li>Open <a href="https://console.firebase.google.com/project/multiversevpn-c8b5e/firestore" target="_blank" class="link">Firebase Console - MultiverseVPN <i class="fa-solid fa-up-right-from-square"></i></a></li>
+                                <li>Click <strong>Build ➔ Firestore Database ➔ Create database</strong></li>
+                                <li>Select location: <code>asia-southeast1</code> (Singapore/Myanmar proximity)</li>
+                                <li>Select <strong>Start in test mode</strong> (allows initial setup reads/writes)</li>
+                                <li>Click <strong>Create</strong></li>
+                            </ol>
+                        </div>
+                    </div>
+
+                    <div class="card step-card highlight-card">
+                        <div class="step-num">2</div>
+                        <div class="step-content">
+                            <h3>Auto-Seed Initial Data (Recommended)</h3>
+                            <p>Click the button below to automatically insert all 5 servers, global config, and sample VIP subscription directly into Firestore:</p>
+                            <button class="btn accent-btn full-width" onclick="seedDatabase()">
+                                <i class="fa-solid fa-play"></i> Run 1-Click Auto Seeder Now
+                            </button>
+                            <div id="seederOutput" class="console-box hidden"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Schema Preview -->
+                <div class="card schema-card">
+                    <h3><i class="fa-solid fa-database"></i> Firestore Data Structure Preview</h3>
+                    <div class="code-preview-grid">
+                        <div class="code-block-item">
+                            <h4><code>servers/{docId}</code></h4>
+                            <pre><code>// Document: sg-free
+{
+  name: "Singapore Free",
+  access_key: "ss://Y2hhY2hhMjAtaWV0Zi...",
+  ping_ms: 35,
+  enabled: true
+}
+
+// Document: sg-vip
+{
+  name: "Singapore VIP",
+  access_key: "ss://Y2hhY2hhMjAtaWV0Zi...",
+  ping_ms: 22,
+  enabled: true
+}
+
+// Document: sg-vip-2
+{
+  name: "Singapore VIP 2",
+  access_key: "ss://Y2hhY2hhMjAtaWV0Zi...",
+  ping_ms: 25,
+  enabled: true
+}
+
+// Document: jp-vip
+{
+  name: "Japan VIP",
+  access_key: "ss://Y2hhY2hhMjAtaWV0Zi...",
+  ping_ms: 68,
+  enabled: true
+}
+
+// Document: us-vip
+{
+  name: "United States VIP",
+  access_key: "ss://Y2hhY2hhMjAtaWV0Zi...",
+  ping_ms: 140,
+  enabled: true
+}</code></pre>
+                        </div>
+
+                        <div class="code-block-item">
+                            <h4><code>appConfig/global</code></h4>
+                            <pre><code>{
+  free_access_key: "ss://Y2hhY2hhMjAtaWV0Zi...",
+  vip_enabled: true
+}</code></pre>
+                            <h4 class="margin-top-sm"><code>vpnAccess/{USER_APP_ID}</code></h4>
+                            <pre><code>{
+  isVip: true
+}</code></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL: ADD / EDIT SERVER -->
+    <div id="serverModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modalTitle"><i class="fa-solid fa-server"></i> Add New Server</h3>
+                <button class="close-btn" onclick="closeModal('serverModal')">&times;</button>
+            </div>
+            <form id="serverForm" onsubmit="handleServerSubmit(event)">
+                <input type="hidden" id="serverDocId">
+                <div class="form-group">
+                    <label for="serverDocIdInput">Document ID (e.g. <code>sg-free</code>, <code>my-vip-1</code>)</label>
+                    <input type="text" id="serverDocIdInput" required placeholder="sg-vip-3">
+                </div>
+                <div class="form-group">
+                    <label for="serverNameInput">Display Name</label>
+                    <input type="text" id="serverNameInput" required placeholder="Singapore VIP 3">
+                </div>
+                <div class="form-group">
+                    <label for="serverAccessKeyInput">Access Key (<code>access_key</code>)</label>
+                    <input type="text" id="serverAccessKeyInput" required class="code-font" placeholder="ss://Y2hhY2hhMjAtaWV0Zi...">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="serverPingInput">Latency Ping (ms)</label>
+                        <input type="number" id="serverPingInput" required value="25" min="1">
+                    </div>
+                    <div class="form-group flex-center">
+                        <label class="switch">
+                            <input type="checkbox" id="serverEnabledInput" checked>
+                            <span class="slider round"></span>
+                        </label>
+                        <span class="toggle-label-text">Server Enabled</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn secondary" onclick="closeModal('serverModal')">Cancel</button>
+                    <button type="submit" class="btn primary"><i class="fa-solid fa-check"></i> Save Server</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: GRANT VIP ACCESS -->
+    <div id="vipModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-user-plus"></i> Grant / Edit User VIP Access</h3>
+                <button class="close-btn" onclick="closeModal('vipModal')">&times;</button>
+            </div>
+            <form id="vipForm" onsubmit="handleVipSubmit(event)">
+                <div class="form-group">
+                    <label for="vipAppIdInput">User App ID / Firebase Auth UID</label>
+                    <input type="text" id="vipAppIdInput" required placeholder="Paste user installation ID here..." class="code-font">
+                </div>
+                <div class="form-group inline-toggle">
+                    <div class="toggle-label">
+                        <strong>Is VIP Subscribed (<code>isVip</code>)</strong>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="vipIsVipInput" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn secondary" onclick="closeModal('vipModal')">Cancel</button>
+                    <button type="submit" class="btn primary"><i class="fa-solid fa-check"></i> Save VIP Access</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ADMIN LOGIN MODAL OVERLAY -->
+    <div id="loginModalOverlay" class="modal-overlay">
+        <div class="modal-card" style="max-width: 420px; text-align: center; padding: 32px 24px;">
+            <div class="logo-icon" style="margin: 0 auto 16px;">
+                <img src="logo.svg" alt="MultiverseVPN Logo" style="width: 56px; height: 56px; border-radius: 14px;">
+            </div>
+            <h2 style="margin: 0 0 8px; font-size: 1.5rem; color: var(--text);">Admin Portal Login</h2>
+            <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 24px;">Enter administrator credentials to access dashboard</p>
+
+            <form id="adminLoginForm" onsubmit="handleAdminLogin(event)">
+                <div class="form-group" style="text-align: left; margin-bottom: 16px;">
+                    <label for="adminUsernameInput"><i class="fa-solid fa-user"></i> Username</label>
+                    <input type="text" id="adminUsernameInput" required placeholder="admin" style="width: 100%; box-sizing: border-box; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);">
+                </div>
+                <div class="form-group" style="text-align: left; margin-bottom: 20px;">
+                    <label for="adminPasswordInput"><i class="fa-solid fa-key"></i> Password</label>
+                    <input type="password" id="adminPasswordInput" required placeholder="••••••••" style="width: 100%; box-sizing: border-box; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);">
+                </div>
+                <div id="loginErrorMsg" style="color: #ff6b6b; font-size: 0.88rem; margin-bottom: 16px; display: none;">Invalid username or password!</div>
+                <button type="submit" class="btn primary" style="width: 100%; padding: 12px; font-size: 1rem; font-weight: 700;">
+                    <i class="fa-solid fa-right-to-bracket"></i> Log In to Dashboard
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Firebase JS SDK (v10 modular via ESM import in app.js) -->
+    <script type="module" src="app.js"></script>
+</body>
+</html>
