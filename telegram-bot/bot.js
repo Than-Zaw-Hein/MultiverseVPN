@@ -4,6 +4,16 @@
  * Configured with Firebase Client SDK (Zero credential setup needed)
  * Project: multiversevpn-c8b5e
  */
+const http = require('http');
+
+const PORT = process.env.PORT || 3000;
+http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/plain' });
+  res.end('MultiverseVPN Bot is running\n');
+}).listen(PORT, '0.0.0.0', () => {
+  console.log(`[SERVER] Health check listening on port ${PORT}`);
+});
+
 
 require('dotenv').config();
 const TelegramBot = require('node-telegram-bot-api');

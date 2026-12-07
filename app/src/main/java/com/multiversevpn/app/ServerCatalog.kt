@@ -43,6 +43,9 @@ internal object ServerCatalog {
     private var vipEnabled = true
 
     @Volatile
+    private var lastUserActivityRecordedMs = 0L
+
+    @Volatile
     private var syncStatus = "Server settings have not been fetched yet."
 
     private val NO_GRANT = Grant(null, emptyMap(), false)
@@ -303,6 +306,12 @@ internal object ServerCatalog {
 
     @JvmStatic
     fun recordUserActivity(context: Context) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        // Throttle activity recording to at most once per 15 minutes to save Firebase operations
+        if (lastUserActivityRecordedMs > 0L && (now - lastUserActivityRecordedMs) < 15 * 60 * 1000L) {
+            return
+        }
+        lastUserActivityRecordedMs = now
         SYNC.execute {
             try {
                 val uid = installationUserId(context)
@@ -329,32 +338,33 @@ internal object ServerCatalog {
 
     @JvmStatic
     fun recordVpnConnect(context: Context) {
-        SYNC.execute {
-            try {
-                val uid = installationUserId(context)
-                val db = privateDatabase()
-                val data = hashMapOf<String, Any>(
-                    "uid" to uid,
-                    "connectedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
-                    "isVip" to isUserVipFromFirestore(context)
-                )
-                db.collection("vpnConnects").add(data)
-            } catch (ignored: Exception) {}
-        }
+//        SYNC.execute {
+//            try {
+//                val uid = installationUserId(context)
+//                val db = privateDatabase()
+//                val data = hashMapOf<String, Any>(
+//                    "uid" to uid,
+//                    "connectedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
+//                    "isVip" to isUserVipFromFirestore(context)
+//                )
+//                db.collection("vpnConnects").add(data)
+//            } catch (ignored: Exception) {}
+//        }
     }
 
     @JvmStatic
     fun recordVpnDuration(context: Context, durationSec: Long) {
+        if (durationSec <= 0) return
         SYNC.execute {
             try {
                 val uid = installationUserId(context)
                 val db = privateDatabase()
                 val ref = db.collection("userStats").document(uid)
-                db.runTransaction { transaction ->
-                    val snapshot = transaction.get(ref)
-                    val currentSec = snapshot.getLong("totalVpnSeconds") ?: 0L
-                    transaction.set(ref, hashMapOf("totalVpnSeconds" to (currentSec + durationSec)), com.google.firebase.firestore.SetOptions.merge())
-                }
+                val updateData = hashMapOf<String, Any>(
+                    "totalVpnSeconds" to com.google.firebase.firestore.FieldValue.increment(durationSec),
+                    "lastActive" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                )
+                ref.set(updateData, com.google.firebase.firestore.SetOptions.merge())
             } catch (ignored: Exception) {}
         }
     }

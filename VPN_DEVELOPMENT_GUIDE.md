@@ -45,7 +45,7 @@ A complete VPN ecosystem consists of three main components:
 ### B. Domain Name
 - **Registrar**: Namecheap, Cloudflare Registrar, Porkbun, or Spaceship.
 - **Domain Type**: Any low-cost TLD (`.com`, `.net`, `.org`, or cheap TLDs like `.xyz`, `.top`).
-- **DNS Management**: Free Cloudflare DNS (allows instant DNS propagation, SSL/TLS management, and proxy/CDN support).
+-   **DNS Management**: Free Cloudflare DNS (allows instant DNS propagation, SSL/TLS management, and proxy/CDN support).
 
 ---
 

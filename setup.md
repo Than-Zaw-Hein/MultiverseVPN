@@ -1,111 +1,104 @@
-# MultiverseVPN — Complete Setup & Deployment Guide
+# 🛠️ MultiverseVPN — Complete Setup & Deployment Guide
 
-Welcome to the **MultiverseVPN** project documentation. This guide covers project architecture, Firebase Firestore setup, Android Jetpack Compose app configuration, Telegram Bot deployment, and VPS production hosting.
-
----
-
-## 1. Project Architecture
-
-MultiverseVPN is built with modern, production-grade architecture:
-- **Android App (`:app`)**: Built with **Jetpack Compose**, **Material 3**, **MVVM Architecture** (`StateFlow`, `AndroidViewModel`), **Google Mobile Ads (Banner & Rewarded Ads for 1-hour access)**, **Firebase Analytics**, and **Cloud Firestore**.
-- **Telegram Bots (`telegram-bot/`, `support-bot/`)**: Node.js bots using `node-telegram-bot-api` and Firebase Firestore for automated VIP subscriptions, redeem codes, and payment verification with 1-month, 3-month, and 12-month approval buttons.
-- **Web Admin Portal (`web/`)**: HTML/JS dashboard for managing server catalogs, analytics, global app config, user VIP subscriptions, and redeem code generation.
+This guide details how to set up, run, and deploy all components of the MultiverseVPN ecosystem.
 
 ---
 
-## 2. Firebase & Cloud Firestore Setup
+## 📋 Prerequisites
 
-1. Go to the [Firebase Console](https://console.firebase.google.com/) and open your project (`multiversevpn-c8b5e`).
-2. Go to **Build** ➔ **Firestore Database** and click **Create database**.
-3. Create the following collections and documents:
-
-### A. `appConfig` Collection
-- **Document ID:** `global`
-- **Fields:**
-  - `free_access_key` (String): `ss://...` (Outline free server access key)
-  - `vip_enabled` (Boolean): `true`
-  - `telegram_bot_username` (String): `MultiverseVPN_bot`
-
-### B. `servers` Collection
-Add documents for each server location (e.g. `sg-free`, `sg-vip`, `jp-vip`, `us-vip`):
-- **Fields per document:**
-  - `name` (String): e.g., `Singapore VIP`
-  - `access_key` (String): Outline `ss://...` key
-  - `ping_ms` (Number): e.g., `22`
-  - `enabled` (Boolean): `true`
-
-### C. `vpnAccess` Collection
-- **Document ID:** `<USER_APP_ID>` (Generated uniquely per device)
-- **Fields:**
-  - `isVip` (Boolean): `true`
-  - `expiryDate` (String / ISO Timestamp)
+1. **Android Studio** (Koala / Ladybug or newer) with Android SDK & Emulator.
+2. **Node.js** (v18+ recommended) & npm.
+3. **Python 3** (for running the local web server).
+4. **Firebase Project** (`multiversevpn-c8b5e`) with Cloud Firestore enabled.
 
 ---
 
-## 3. Android App Development & Build
+## 📱 1. Android App Setup
 
-1. Open the project in **Android Studio**.
-2. Place your `google-services.json` file in the `app/` directory.
-3. Build and run debug APK:
+1. Open the project root folder in Android Studio (`D:\Development\TZH Project\MultiverseVPN`).
+2. Ensure **`app/google-services.json`** is present in the `app/` module.
+3. Build and run the app on an Android Emulator or physical device:
    ```bash
-   ./gradlew :app:assembleDebug
+   ./gradlew app:assembleDebug
    ```
+4. **App ID & Telegram Link**:
+   - Tap **"Show App ID"** in the app to view your installation ID.
+   - Tap **"Open Telegram Bot"** to test deep linking to `@MultiverseVPN_bot`.
 
 ---
 
-## 4. Telegram Bots Setup & Local Testing
+## 🌐 2. Web Dashboard Setup
 
-1. Navigate to bot folders and install dependencies:
+The web dashboard allows you to manage servers, view user analytics, and manage VIP subscriptions.
+
+### **Run Locally:**
+1. Open terminal in the project root.
+2. Start the local static server:
+   ```bash
+   python -m http.server 8080 --directory web
+   ```
+3. Open your browser to 👉 **[http://localhost:8080](http://localhost:8080)**.
+
+### **Deploy to Firebase Hosting:**
+```bash
+npx firebase-tools login
+npx firebase-tools init hosting # Select 'web' as public directory
+npx firebase-tools deploy --only hosting
+```
+
+---
+
+## 🤖 3. Telegram Bots Setup
+
+MultiverseVPN uses two Telegram bots:
+1. **`@MultiverseVPN_bot`** (Main Subscription & Redeem Code Bot)
+2. **`@MultiverseVPNAssist_bot`** (Payment Screenshot Verification Bot)
+
+### **A. Main Bot (`/telegram-bot`)**
+1. Navigate to the `telegram-bot` folder:
    ```bash
    cd telegram-bot
-   npm install
-
-   cd ../support-bot
-   npm install
    ```
-2. Configure `.env` files in both `telegram-bot/` and `support-bot/`:
+2. Check `.env` configuration:
    ```env
-   TELEGRAM_BOT_TOKEN=your_bot_token_here
-   SUPPORT_BOT_TOKEN=your_support_bot_token_here
-   ADMIN_TELEGRAM_ID=your_telegram_user_id
+   TELEGRAM_BOT_TOKEN=9241122619:AAFeAEqLE9yC-Z4Mp0Ntp7baVpWwjitCKvA
+   ADMIN_TELEGRAM_ID=1638479624
+   FIREBASE_PROJECT_ID=multiversevpn-c8b5e
    ```
-3. Run bots locally:
+3. Install dependencies and start:
    ```bash
-   # Telegram VIP Bot
-   node telegram-bot/bot.js
+   npm install
+   npm start
+   ```
 
-   # Support Payment Bot
-   node support-bot/bot.js
+### **B. Support Bot (`/support-bot`)**
+1. Navigate to the `support-bot` folder:
+   ```bash
+   cd support-bot
+   ```
+2. Check `.env` configuration:
+   ```env
+   SUPPORT_BOT_TOKEN=9106889250:AAG2QQi410YxyCIUG3yKDDiDlEWMeUBhyd0
+   ADMIN_TELEGRAM_ID=1638479624
+   ```
+3. Install dependencies and start:
+   ```bash
+   npm install
+   npm start
    ```
 
 ---
 
-## 5. VPS Production Deployment (24/7 Hosting)
+## 🧪 4. Testing the Full Workflow
 
-To run your bots and Web Admin Portal on an Ubuntu VPS:
-
-1. **Install Node.js & PM2:**
-   ```bash
-   sudo apt update && sudo apt install nodejs npm git -y
-   sudo npm install -g pm2 serve
-   ```
-2. **Clone Project on VPS:**
-   ```bash
-   git clone https://github.com/your-username/multiversevpn.git
-   cd multiversevpn
-   ```
-3. **Start Services with PM2:**
-   ```bash
-   # Start Telegram VIP Bot
-   cd telegram-bot && npm install && pm2 start bot.js --name "vip-bot"
-
-   # Start Support Payment Bot
-   cd ../support-bot && npm install && pm2 start bot.js --name "support-bot"
-
-   # Start Web Admin Portal on port 8080
-   cd ../web && pm2 start "serve -s . -l 8080" --name "admin-web"
-
-   # Save & Setup Auto-Restart on Reboot
-   pm2 save
-   pm2 startup
-   ```
+1. **Server Catalog**: View servers in the Android app and Web Dashboard.
+2. **Analytics**: Connect the VPN in the app for >1 minute and watch **Connected Time** update live on the Web Dashboard.
+3. **Telegram Payment Flow**:
+   - Open `@MultiverseVPN_bot` ➔ Send `/start`.
+   - Tap **"💳 Payment Methods"** (Shows KBZPay / WavePay: `09784066458` / `Than Zaw Hein`).
+   - Open `@MultiverseVPNAssist_bot` ➔ Send your App ID (`/app <APP_ID>`) ➔ Send a payment screenshot.
+   - Admin receives the screenshot with **[Approve VIP]** buttons.
+   - Clicking **[Approve VIP]** activates VIP in Firestore instantly!
+4. **Redeem Codes**:
+   - Generate codes in the Web Dashboard or via Telegram (`/gencode 30 1`).
+   - Redeem inside the app via **"Go VIP ➔ Redeem VIP Code"**.

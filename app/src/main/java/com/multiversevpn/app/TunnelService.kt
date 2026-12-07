@@ -188,7 +188,7 @@ class TunnelService : VpnService() {
             val now = SystemClock.elapsedRealtime()
             if (lastReportTimeMs > 0L) {
                 val elapsedSinceReport = (now - lastReportTimeMs) / 1000L
-                if (elapsedSinceReport >= 60L) { // Update every 1 minute to optimize Firebase budget
+                if (elapsedSinceReport >= 300L) { // Update every 5 minutes to optimize Firebase write budget
                     lastReportTimeMs = now
                     ServerCatalog.recordVpnDuration(applicationContext, elapsedSinceReport)
                 }
